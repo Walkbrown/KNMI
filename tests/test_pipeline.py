@@ -155,3 +155,63 @@ def test_build_end_to_end(mock_url, monkeypatch, tmp_path):
 def test_missing_credentials_message(monkeypatch):
     with pytest.raises(campbell.CampbellError, match="No Campbell credentials"):
         campbell.Credentials().token_body()
+
+
+def test_config_unit_overrides_wrong_campbell_label():
+    cfg, st = _cfg_one_station()
+    st.fields = {"air_temperature": "T"}
+    st.units = {"air_temperature": "degC"}
+    body = {"datastreams": {"t": {"unit": "km h⁻¹"}},          # wrong label, as seen live
+            "data": [{"ts": "2026-12-09T08:50:00Z", "v": {"t": 10.3}}]}
+    sd = pipeline.tidy(st, body, {"t": ("x", "air_temperature")}, cfg)
+    assert sd.raw["air_temperature"].iloc[0] == 10.3
+    assert any("genegeerd" in n for n in sd.notes)
+    st.units = {"air_temperature": "degC"}
+    body["datastreams"]["t"]["unit"] = "°C"                     # same unit, other spelling
+    assert not pipeline.tidy(st, body, {"t": ("x", "air_temperature")}, cfg).notes
+
+
+def test_live_config_parses_and_maps_debilt():
+    c = config.load(ROOT / "config.toml")
+    deb = c.stations[0]
+    assert deb.campbell_station_id == "eff9f5ab-c235-4c85-9894-6d3e0f8f87ad"
+    assert set(deb.units) >= set(deb.fields)        # every configured field has a unit
+    assert "global_radiation" not in deb.fields      # broken CMP3 deliberately left out
+
+
+class _FakeClient:
+    """Returns datastreams named exactly as on the live loggers (2026-12-09)."""
+    def list_stations(self):
+        return [{"id": "S1", "metadata": {"location": {"latitude": 52.1, "longitude": 5.18}}}]
+
+    def list_datastreams(self, station_id):
+        names = ["Wind_1min.Wind_speed_WVc(1)", "Wind_10min.Wind_speed_WVc(1)",
+                 "Analog_Sensors_1min.EE181_3m_Temp_Avg", "Analog_Sensors_10min.EE181_3m_Temp_Avg"]
+        return [{"id": f"id{i}", "metadata": {"table": n.split(".")[0], "field": n.split(".", 1)[1]}}
+                for i, n in enumerate(names)]
+
+
+def test_resolve_live_field_names_with_brackets_and_tables():
+    st = config.StationCfg("x", "X", "S1", {"wind_speed": "Wind_1min.Wind_speed_WVc(1)",
+                                            "air_temperature": "Analog_Sensors_1min.EE181_3m_Temp_Avg"})
+    cfg = config.Config("http://h", "org", campbell.Credentials(), [st])
+    pipeline.resolve(_FakeClient(), cfg)
+    assert st.datastream_ids == {"wind_speed": "id0", "air_temperature": "id2"}
+
+
+def test_same_field_in_two_tables_needs_table_prefix():
+    st = config.StationCfg("x", "X", "S1", {"wind_speed": "Wind_speed_WVc(1)"})
+    cfg = config.Config("http://h", "org", campbell.Credentials(), [st])
+    with pytest.raises(campbell.CampbellError, match="Table"):
+        pipeline.resolve(_FakeClient(), cfg)
+
+
+def test_mixed_1min_and_10min_tables_keep_1min_plot_and_sum_rain():
+    cfg, st = _cfg_one_station()
+    idx = pd.date_range("2026-12-09T08:01Z", periods=30, freq="1min")
+    raw = pd.DataFrame({"air_temperature": 10.0, "precipitation": np.nan}, index=idx)
+    raw.loc[raw.index.minute % 10 == 0, "precipitation"] = 0.1      # 10-min table rows
+    sd = pipeline.StationData(cfg=st, raw=raw, plot=pd.DataFrame(), plot_freq="10min")
+    pipeline.aggregate(sd, "10min")
+    assert sd.plot_freq == "10min"
+    assert sd.plot["precipitation"].tolist() == pytest.approx([0.1, 0.1, 0.1])

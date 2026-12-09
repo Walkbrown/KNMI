@@ -34,7 +34,7 @@ CONVERSIONS: dict[str, dict[str, Callable]] = {
              "°f": lambda f: (f - 32.0) * 5.0 / 9.0, "degf": lambda f: (f - 32.0) * 5.0 / 9.0,
              "k": lambda k: k - 273.15},
     "%": {"%": _same, "percent": _same, "%rh": _same, "% rh": _same},
-    "m/s": {"m/s": _same, "meters/second": _same, "m s-1": _same, "mps": _same,
+    "m/s": {"m/s": _same, "m s⁻¹": _same, "km h⁻¹": lambda v: v / 3.6, "meters/second": _same, "m s-1": _same, "mps": _same,
             "km/h": lambda v: v / 3.6, "kph": lambda v: v / 3.6,
             "mph": lambda v: v * 0.44704, "knots": lambda v: v * 0.514444,
             "kn": lambda v: v * 0.514444, "kt": lambda v: v * 0.514444},
@@ -42,10 +42,10 @@ CONVERSIONS: dict[str, dict[str, Callable]] = {
     "hPa": {"hpa": _same, "mbar": _same, "mb": _same, "millibar": _same,
             "kpa": lambda p: p * 10.0, "pa": lambda p: p / 100.0,
             "inhg": lambda p: p * 33.8639, "mmhg": lambda p: p * 1.33322},
-    "W/m2": {"w/m2": _same, "w/m^2": _same, "w/m²": _same, "w m-2": _same,
+    "W/m2": {"w/m2": _same, "w m⁻²": _same, "w/m^2": _same, "w/m²": _same, "w m-2": _same,
              "watts/meter^2": _same, "w/meter^2": _same,
              "kw/m2": lambda q: q * 1000.0, "kw/m^2": lambda q: q * 1000.0},
-    "mm": {"mm": _same, "millimeters": _same, "in": lambda x: x * 25.4,
+    "mm": {"mm": _same, "cm": lambda x: x * 10.0, "millimeters": _same, "in": lambda x: x * 25.4,
            "inches": lambda x: x * 25.4},
 }
 

@@ -17,6 +17,7 @@ class StationCfg:
     campbell_station_id: str
     fields: dict[str, str]                       # role -> datastream field name ("Table.Field" allowed)
     datastream_ids: dict[str, str] = field(default_factory=dict)  # role -> uuid (optional pin)
+    units: dict[str, str] = field(default_factory=dict)  # role -> unit the LOGGER writes (overrides CampbellON)
     latitude: float | None = None
     longitude: float | None = None
     elevation: float | None = None
@@ -61,6 +62,7 @@ def load(path: str | Path) -> Config:
                                     st.get("campbell_station_id", "")),
             fields={k: v for k, v in st.get("fields", {}).items() if v},
             datastream_ids={k: v for k, v in st.get("datastream_ids", {}).items() if v},
+            units={k: v for k, v in st.get("units", {}).items() if v},
             latitude=st.get("latitude"), longitude=st.get("longitude"),
             elevation=st.get("elevation")))
     if not stations:

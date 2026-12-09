@@ -22,18 +22,38 @@ STATIONS = {
 FIELDS = [("AirTC_Avg", "°C"), ("RH", "%"), ("WS_ms_Avg", "m/s"), ("WS_ms_Max", "m/s"),
           ("WindDir", "deg"), ("BP_mbar_Avg", "mbar"), ("SlrW_Avg", "W/m²"),
           ("BlackGlobe_C_Avg", "°C"), ("Rain_mm_Tot", "mm")]
+# Live names and (unreliable) labels as seen on the real loggers, 2026-12-09:
+# (table, field, label, synthetic quantity)
+LIVE = [("Analog_Sensors_1min", "EE181_3m_Temp_Avg", None, "AirTC_Avg"),
+        ("Analog_Sensors_1min", "EE181_3m_RH_Avg", "%", "RH"),
+        ("Analog_Sensors_1min", "BlackGlobe_Temp_Avg", "°C", "BlackGlobe_C_Avg"),
+        ("Analog_Sensors_1min", "CMP3_Wm2_Avg", "W m⁻²", "SlrW_Avg"),
+        ("Wind_1min", "Wind_speed_WVc(1)", None, "WS_ms_Avg"),
+        ("Wind_1min", "Wind_speed_WVc(2)", None, "WindDir"),
+        ("Wind_1min", "Wind_speed_3s_Max", "km h⁻¹", "WS_ms_Max"),
+        ("RainE_10min_data", "rain_mm_m2_lastcall_Tot", None, "Rain_mm_Tot")]
+import os
+MODE_LIVE = os.environ.get("MOCK_LIVE_NAMES") == "1"
 
 
 def ds_id(st: str, i: int) -> str:
     return st[:-4] + f"{i:04d}"
 
 
-DATASTREAMS = {ds_id(st, i): (st, f, u) for st in STATIONS for i, (f, u) in enumerate(FIELDS)}
+if MODE_LIVE:
+    STATIONS = {"eff9f5ab-c235-4c85-9894-6d3e0f8f87ad": ("De Bilt 261", 52.10, 5.18, 2.0),
+                "72b3d2ac-d5de-4813-a51f-175b645a148b": ("Sonnenborgh Observatory", 52.086, 5.127, 5.0)}
+    DATASTREAMS = {}
+    for st in STATIONS:
+        for i, (tbl, fld, lab, q) in enumerate(LIVE):
+            DATASTREAMS[st[:-4] + f"{i:04d}"] = (st, q, lab, tbl, fld)
+else:
+    DATASTREAMS = {ds_id(st, i): (st, f, u, "MetData", f) for st in STATIONS for i, (f, u) in enumerate(FIELDS)}
 
 
 def synth(st: str, field: str, t: datetime) -> float | None:
     rnd = random.Random(hash((st, field, int(t.timestamp()))))
-    urban = 1.2 if st.startswith("2") else 0.0
+    urban = 1.2 if st.startswith(("2", "7")) else 0.0
     h = (t.hour + t.minute / 60 + 1) % 24          # ~local solar-ish hour
     day = t.timetuple().tm_yday
     diurnal = math.sin((h - 9) / 24 * 2 * math.pi)
@@ -106,9 +126,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, items[off:off + int(q.get("limit", 100))])
         if u.path == f"/api/v1/organizations/{ORG}/datastreams":
             items = [{"id": did, "created_by": ORG, "created_ts": 0, "metadata": {
-                "$profile": "datastream", "field": f, "table": "MetData", "interval": "PT1M",
+                "$profile": "datastream", "field": fld, "table": tbl,
                 "status": "active", "station_id": [st]}}
-                for did, (st, f, u_) in DATASTREAMS.items() if st == q.get("stationId", st)]
+                for did, (st, f, u_, tbl, fld) in DATASTREAMS.items() if st == q.get("stationId", st)]
             off = int(q.get("offset", 0))
             return self._send(200, items[off:off + int(q.get("limit", 100))])
         if u.path == f"/api/v1/data/organizations/{ORG}/datapoints":
@@ -121,15 +141,20 @@ class H(BaseHTTPRequestHandler):
             t = start.replace(second=0, microsecond=0) + timedelta(minutes=1)
             rows = []
             while t <= end:
-                rows.append({"ts": t.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                             "v": {i: synth(DATASTREAMS[i][0], DATASTREAMS[i][1], t) for i in ids}})
+                v = {}
+                for i in ids:
+                    st_, qty, _, tbl, _ = DATASTREAMS[i]
+                    if tbl.startswith("RainE_10min") and t.minute % 10:
+                        continue                                  # 10-min table
+                    v[i] = synth(st_, qty, t)
+                rows.append({"ts": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "v": v})
                 t += timedelta(minutes=1)
             trunc = len(rows) > limit
             rows = rows[:limit]
             return self._send(200, {
                 "meta": {"resolution": "raw", "start": q["start"], "end": q["end"],
                          "datastream_ids": ids, "point_count": len(rows), "truncated": trunc},
-                "datastreams": {i: {"field_name": DATASTREAMS[i][1], "table_name": "MetData",
+                "datastreams": {i: {"field_name": DATASTREAMS[i][4], "table_name": DATASTREAMS[i][3],
                                     "unit": DATASTREAMS[i][2]} for i in ids},
                 "data": rows})
         self._send(404, {"error": "not_found", "message": u.path})

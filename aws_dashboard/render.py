@@ -90,7 +90,6 @@ def build(cfg: Config, stations: list[StationData], out_dir: str | Path,
     body.append('</div></section>')
 
     # ---- charts
-    legend = _legend(stations, colors, 'line')
     body.append(f'<section class="charts"><h2>Afgelopen {cfg.window_days:g} dagen</h2>')
     idx = pd.DatetimeIndex([], tz="UTC")
     for sd in stations:
@@ -100,14 +99,12 @@ def build(cfg: Config, stations: list[StationData], out_dir: str | Path,
             continue
         role = ROLES[role_key]
         unit = UNIT_SYMBOL[role.unit]
-        series = []
-        for sd in stations:
-            y = (sd.plot[role_key].reindex(idx).to_numpy(dtype=float) if role_key in sd.plot
-                 else np.full(len(idx), np.nan))
-            series.append(Series(sd.cfg.name, colors[sd.cfg.key], idx.tz_convert(tz), y))
+        have = [sd for sd in stations if role_key in sd.plot.columns]   # station has the instrument
+        series = [Series(sd.cfg.name, colors[sd.cfg.key], idx.tz_convert(tz),
+                         sd.plot[role_key].reindex(idx).to_numpy(dtype=float)) for sd in have]
         res = ", ".join(sorted({sd.plot_freq for sd in stations}))
         body.append(f'<figure class="card"><figcaption><h3>{esc(role.label["nl"])}</h3>'
-                    f'<span class="meta">{esc(res)}-gemiddelden</span>{legend}</figcaption>'
+                    f'<span class="meta">{esc(res)}-gemiddelden</span>{_legend(have, colors, "line")}</figcaption>'
                     + line_chart(f"c-{role_key}", series, t0, t1, unit, role.decimals,
                                  f'{role.label["nl"]} per station, afgelopen {cfg.window_days:g} dagen',
                                  zero_floor=role_key in ("global_radiation", "wind_speed"))
@@ -117,7 +114,8 @@ def build(cfg: Config, stations: list[StationData], out_dir: str | Path,
         days = pd.date_range(t0.floor("D"), t1.floor("D"), freq="D")
         cats = [f"{DAYS_NL[d.weekday()]} {d.day}" for d in days]
         series = []
-        for sd in stations:
+        rain_st = [sd for sd in stations if "precipitation" in sd.raw]
+        for sd in rain_st:
             if "precipitation" in sd.raw:
                 daily = (sd.raw["precipitation"].tz_convert(tz)
                          .resample("D").sum(min_count=1).reindex(days))
@@ -125,7 +123,7 @@ def build(cfg: Config, stations: list[StationData], out_dir: str | Path,
             else:
                 y = np.full(len(days), np.nan)
             series.append(Series(sd.cfg.name, colors[sd.cfg.key], days, y))
-        rect_legend = _legend(stations, colors, 'rect')
+        rect_legend = _legend(rain_st, colors, 'rect')
         body.append('<figure class="card"><figcaption><h3>Neerslag per dag</h3>'
                     '<span class="meta">dagsom, lokale kalenderdag; eerste en laatste dag onvolledig</span>'
                     f'{rect_legend}</figcaption>'

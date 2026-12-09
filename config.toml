@@ -7,14 +7,14 @@
 
 [campbell]
 # The host you sign in to CampbellON on. The OpenAPI spec does not name it.
-base_url = "https://REPLACE-ME"
+base_url = "https://campbellon.com"   # overridden by the CAMPBELL_BASE_URL secret if set
 
 [fetch]
 window_days = 7            # how much history the dashboard shows
 resolution = "raw"         # what to request from CampbellON
 plot_resolution = "10min"  # charts are averaged to this (pandas offset); tiles use raw latest
-# Set true ONLY after checking the logger program writes the canonical units
-# (degC, %, m/s, deg, hPa, W/m2, mm) for datastreams that have no unit in CampbellON.
+# Units come from each station's [stations.units] table (taken from the logger program),
+# falling back to CampbellON's label. With this false, a field with neither stops the build.
 allow_missing_units = false
 # archive_dir = "archive"   # optional Parquet archive, local runs only
 
@@ -38,32 +38,50 @@ enabled = true             # needs air T, RH, wind, pressure and globe T or glob
 [[stations]]
 key = "debilt"
 name = "De Bilt"
-campbell_station_id = ""     # or env CAMPBELL_STATION_DEBILT
-# latitude/longitude/elevation default to the CampbellON station location
+campbell_station_id = "eff9f5ab-c235-4c85-9894-6d3e0f8f87ad"   # CampbellON: "De Bilt 261"
+# Fields checked against live values on 2026-12-09. The logger program (SonnenborgV1.4,
+# shared with Sonnenborgh) also lists a CMP3, a 30 m EE181 and a RainE that are NOT
+# installed at De Bilt; their datastreams carry junk and are deliberately left out.
+# Neither station has a barometer.
 [stations.fields]
-air_temperature   = ""
-relative_humidity = ""
-dewpoint          = ""
-wind_speed        = ""
-wind_gust         = ""
-wind_direction    = ""
-pressure          = ""
-global_radiation  = ""
-globe_temperature = ""
-precipitation     = ""
+air_temperature   = "Analog_Sensors_1min.EE181_3m_Temp_Avg"
+relative_humidity = "Analog_Sensors_1min.EE181_3m_RH_Avg"
+globe_temperature = "Analog_Sensors_1min.BlackGlobe_Temp_Avg"
+wind_speed        = "Wind_1min.Wind_speed_WVc(1)"
+wind_direction    = "Wind_1min.Wind_speed_WVc(2)"
+wind_gust         = "Wind_1min.Wind_speed_3s_Max"
+# Units as written by the logger. CampbellON's labels are mostly missing and partly
+# shifted by one row, so these win.
+# TO CONFIRM: wind m/s vs km/h. CampbellON labels several wind fields km/h; the values
+# are self-consistent either way. Check the sensor output setting / CRBasic Units.
+[stations.units]
+air_temperature   = "degC"
+relative_humidity = "%"
+globe_temperature = "degC"
+wind_speed        = "m/s"
+wind_direction    = "deg"
+wind_gust         = "m/s"
 
 [[stations]]
 key = "sonnenborgh"
 name = "Sonnenborgh, Utrecht"
-campbell_station_id = ""     # or env CAMPBELL_STATION_SONNENBORGH
+campbell_station_id = "72b3d2ac-d5de-4813-a51f-175b645a148b"   # CampbellON: "Sonnenborgh Observatory"
+# All instruments present except a barometer. The 30 m EE181 also works but is not shown yet.
 [stations.fields]
-air_temperature   = ""
-relative_humidity = ""
-dewpoint          = ""
-wind_speed        = ""
-wind_gust         = ""
-wind_direction    = ""
-pressure          = ""
-global_radiation  = ""
-globe_temperature = ""
-precipitation     = ""
+air_temperature   = "Analog_Sensors_1min.EE181_3m_Temp_Avg"
+relative_humidity = "Analog_Sensors_1min.EE181_3m_RH_Avg"
+globe_temperature = "Analog_Sensors_1min.BlackGlobe_Temp_Avg"
+global_radiation  = "Analog_Sensors_1min.CMP3_Wm2_Avg"
+wind_speed        = "Wind_1min.Wind_speed_WVc(1)"
+wind_direction    = "Wind_1min.Wind_speed_WVc(2)"
+wind_gust         = "Wind_1min.Wind_speed_3s_Max"
+precipitation     = "RainE_10min_data.rain_mm_m2_lastcall_Tot"   # 10-min totals
+[stations.units]
+air_temperature   = "degC"
+relative_humidity = "%"
+globe_temperature = "degC"
+global_radiation  = "W/m2"
+wind_speed        = "m/s"     # TO CONFIRM, see De Bilt
+wind_direction    = "deg"
+wind_gust         = "m/s"     # TO CONFIRM
+precipitation     = "mm"

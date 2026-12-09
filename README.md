@@ -83,10 +83,16 @@ latitude/longitude in `config.toml` to cut that to 2.
 
 ## Things to check before going live
 
-* **Logger clock.** CampbellON timestamps are treated as UTC. If the dataloggers keep local
-  (winter) time, every series is shifted by 1 h. Check the logger clock setting.
-* **Precipitation** is assumed to be per-interval totals (`Rain_mm_Tot`-style). A
-  cumulative counter would need differencing first.
+* **Logger clock: checked.** On 2026-12-09 the newest rows arrived stamped in real UTC,
+  so the loggers run on UTC.
+* **Units.** CampbellON's unit labels are mostly missing and partly shifted by one row,
+  so `config.toml` declares each field's unit per station; a CampbellON label that
+  disagrees is listed in the page's data notes. **Wind m/s vs km/h is still to confirm.**
+* **Instruments.** The logger program lists sensors that aren't installed at De Bilt (CMP3,
+  30 m EE181, RainE). Those fields are left out of `config.toml`. Neither station has a
+  barometer, so WBGT needs a pressure source before it can be computed.
+* **Precipitation** uses the RainE 10-minute totals (`rain_mm_m2_lastcall_Tot`), not the
+  running counter.
 * **Public data.** GitHub Pages on a free account needs a public repo, so the site and
   the CSV downloads are public. Secrets stay in Actions secrets.
 * **Branding.** The colours are the Rijkshuisstijl palette (rijkshuisstijl.nl), which KNMI

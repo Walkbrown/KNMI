@@ -42,9 +42,10 @@ def _run(df: pd.DataFrame, lat: float, lon: float, elevation: float) -> pd.DataF
 
 def add_wbgt(sd: StationData) -> None:
     have = set(sd.raw.columns)
-    missing = [c for c in REQUIRED if c not in have]
+    from .roles import ROLES
+    missing = [ROLES[c].label["nl"].lower() for c in REQUIRED if c not in have]
     if not any(c in have for c in RADIATION):
-        missing.append("globe_temperature or global_radiation")
+        missing.append("globetemperatuur of globale straling")
     if missing:
         sd.wbgt_status = "niet berekend: ontbrekende invoer " + ", ".join(missing)
         return

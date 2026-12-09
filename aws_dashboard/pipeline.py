@@ -107,6 +107,16 @@ def rows_to_frame(data: list[dict], ids: list[str]) -> pd.DataFrame:
     return df
 
 
+def _same_unit(role, a: str, b: str) -> bool:
+    """True if two unit spellings convert identically (e.g. '°C' and 'degC')."""
+    try:
+        fa, _ = converter(role, a, False)
+        fb, _ = converter(role, b, False)
+    except ValueError:
+        return False
+    return abs(fa(7.3) - fb(7.3)) < 1e-9
+
+
 def tidy(st: StationCfg, body: dict, id_map: dict, cfg: Config) -> StationData:
     ids = [uid for uid, (k, _) in id_map.items() if k == st.key]
     df = rows_to_frame(body["data"], ids)
@@ -114,7 +124,11 @@ def tidy(st: StationCfg, body: dict, id_map: dict, cfg: Config) -> StationData:
     out = pd.DataFrame(index=df.index)
     for uid in ids:
         role = ROLES[id_map[uid][1]]
-        unit = (body["datastreams"].get(uid) or {}).get("unit")
+        api_unit = (body["datastreams"].get(uid) or {}).get("unit")
+        unit = st.units.get(role.key) or api_unit
+        if st.units.get(role.key) and api_unit and not _same_unit(role, api_unit, unit):
+            notes.append(f"{role.label['nl'].lower()}: eenheidslabel '{api_unit}' in CampbellON "
+                         f"genegeerd; logger schrijft {unit}")
         fn, note = converter(role, unit, cfg.allow_missing_units)
         if note:
             notes.append(f"{role.key}: {note}")
