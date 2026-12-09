@@ -1,0 +1,59 @@
+name: dashboard
+
+# Fetches CampbellON data, builds the dashboard and deploys it to GitHub Pages.
+# Runs entirely on GitHub: no server of our own.
+#
+# Timing is best-effort. GitHub may delay scheduled runs (especially at the top of the
+# hour and on new repositories) or drop them under load. The page shows a
+# "Gegevens niet actueel" banner, checked in the viewer's browser, when that happens.
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # every 10 min at :03, :13, …; avoids the :00 rush
+  workflow_dispatch:             # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Build dashboard
+        env:
+          CAMPBELL_BASE_URL: ${{ secrets.CAMPBELL_BASE_URL }}
+          CAMPBELL_ORG_ID: ${{ secrets.CAMPBELL_ORG_ID }}
+          CAMPBELL_CLIENT_ID: ${{ secrets.CAMPBELL_CLIENT_ID }}
+          CAMPBELL_CLIENT_SECRET: ${{ secrets.CAMPBELL_CLIENT_SECRET }}
+          CAMPBELL_USERNAME: ${{ secrets.CAMPBELL_USERNAME }}
+          CAMPBELL_PASSWORD: ${{ secrets.CAMPBELL_PASSWORD }}
+        run: python -m aws_dashboard build --config config.toml --out site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,28 @@
+name: keepalive
+
+# GitHub disables scheduled workflows in a public repository after 60 days without
+# repository activity. Workflow runs themselves do not count, so once a month this
+# commits a one-line timestamp file. (Pushes made with GITHUB_TOKEN do not trigger
+# other workflows, so this does not cause an extra dashboard build.)
+on:
+  schedule:
+    - cron: "41 4 1 * *"         # 04:41 UTC on the 1st of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Commit timestamp
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .github/keepalive
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/keepalive
+          git commit -m "keepalive: $(cat .github/keepalive)"
+          git push

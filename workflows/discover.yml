@@ -1,0 +1,35 @@
+name: discover
+
+# Lists the CampbellON stations and datastream field names, so config.toml can be
+# filled in without installing Python locally. Run it from the Actions tab.
+# Note: in a public repository workflow logs are public. The output contains station
+# names, ids and field names; secrets are masked by GitHub.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: List stations and datastreams
+        env:
+          CAMPBELL_BASE_URL: ${{ secrets.CAMPBELL_BASE_URL }}
+          CAMPBELL_ORG_ID: ${{ secrets.CAMPBELL_ORG_ID }}
+          CAMPBELL_CLIENT_ID: ${{ secrets.CAMPBELL_CLIENT_ID }}
+          CAMPBELL_CLIENT_SECRET: ${{ secrets.CAMPBELL_CLIENT_SECRET }}
+          CAMPBELL_USERNAME: ${{ secrets.CAMPBELL_USERNAME }}
+          CAMPBELL_PASSWORD: ${{ secrets.CAMPBELL_PASSWORD }}
+        run: |
+          set -o pipefail
+          python -m aws_dashboard discover --config config.toml | tee out.txt
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
