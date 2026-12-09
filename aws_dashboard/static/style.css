@@ -1,0 +1,74 @@
+/* Rijkshuisstijl colours: lintblauw #154273 (chrome, headings), donkerblauw #01689b
+   (links), Cool Gray #0f172a (text). No CSS variables / grid: works in old browsers. */
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #ffffff; color: #0f172a;
+       font-family: "RijksSans", Verdana, "Segoe UI", Arial, sans-serif; font-size: 15px; line-height: 1.45; }
+a { color: #01689b; }
+h1, h2, h3 { color: #154273; margin: 0; }
+h1 { font-size: 22px; font-weight: bold; }
+h2 { font-size: 18px; margin: 28px 0 12px; }
+h3 { font-size: 15px; }
+
+.top { background: #154273; color: #ffffff; padding: 14px 24px; overflow: hidden; }
+.top h1 { color: #ffffff; }
+.top .lint { float: left; width: 10px; height: 44px; background: #ffffff; margin: 2px 16px 0 0; opacity: .9; }
+.top > div:nth-child(2) { float: left; }
+.top .sub { margin: 2px 0 0; opacity: .85; font-size: 13px; }
+.top .updated { float: right; margin: 12px 0 0; font-size: 13px; opacity: .9; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 24px; }
+.card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 14px 16px; margin: 0 0 16px; }
+
+.status { margin: 16px 0 0; padding: 10px 14px; border-radius: 4px; border: 1px solid; }
+.status.warning { background: #fff4e5; border-color: #e17000; color: #0f172a; }
+.status .icon { margin-right: 6px; }
+
+.stations { overflow: hidden; margin: 0 -8px; }
+.station { float: left; width: 46%; width: calc(50% - 16px); margin: 0 8px 16px; box-sizing: border-box; }
+.station h3 .key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.obs { margin: 4px 0 10px; color: #475569; font-size: 13px; }
+.obs.stale { color: #0f172a; font-weight: bold; }
+.tiles { overflow: hidden; margin: 0 -6px; }
+.tile { display: inline-block; vertical-align: top; width: 30%; width: calc(33.33% - 12px); margin: 0 6px 12px; min-height: 64px; }
+.tile .label { color: #475569; font-size: 12px; }
+.tile .value { font-size: 24px; font-weight: 600; color: #0f172a; white-space: nowrap; }
+.tile .u { font-size: 13px; font-weight: normal; color: #475569; }
+.tile .extra { font-size: 12px; color: #475569; }
+
+figure.card { position: relative; }
+figcaption { overflow: hidden; margin-bottom: 6px; }
+figcaption h3 { float: left; margin-right: 12px; }
+figcaption .meta { float: left; color: #475569; font-size: 12px; margin-top: 2px; }
+.legend { float: right; list-style: none; margin: 0; padding: 0; font-size: 13px; color: #0f172a; }
+.legend li { display: inline-block; margin-left: 14px; }
+.legend svg { margin-right: 6px; vertical-align: 0; }
+
+svg.chart { display: block; height: auto; overflow: visible; }
+svg.chart .tick { font-size: 12px; fill: #475569; font-variant-numeric: tabular-nums; }
+svg.chart .unit { font-size: 12px; fill: #475569; }
+svg.chart .endlabel { font-size: 12px; fill: #0f172a; }
+svg.chart .bar:hover path { opacity: .8; }
+.nodata { color: #475569; }
+
+.tooltip { position: absolute; pointer-events: none; background: #ffffff; border: 1px solid #cbd5e1;
+           border-radius: 4px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 6px rgba(15,23,42,.12); white-space: nowrap; }
+.tooltip .t { color: #475569; margin-bottom: 3px; }
+.tooltip .row { line-height: 1.6; }
+.tooltip .v { font-weight: bold; color: #0f172a; }
+.tooltip .k { display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: 3px; }
+.tooltip .n { color: #475569; margin-left: 4px; }
+
+.notes ul { margin: 0 0 8px; padding-left: 18px; }
+.notes li { margin-bottom: 4px; font-size: 13px; }
+.downloads { font-size: 13px; margin: 0; }
+footer { max-width: 1120px; margin: 0 auto; padding: 0 24px 32px; color: #475569; font-size: 12px; }
+
+@media (max-width: 760px) {
+  .station { float: none; width: auto; }
+  .tile { width: 46%; width: calc(50% - 12px); }
+  .legend { float: none; clear: both; }
+  .legend li { margin: 0 14px 0 0; }
+  .top .updated { float: none; clear: both; margin-top: 6px; }
+  .top .lint { display: none; }
+}
+@media print { .tooltip { display: none; } }

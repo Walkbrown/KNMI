@@ -1,0 +1,5 @@
+requests>=2.31
+pandas>=2.1
+numpy>=1.26
+# optional: Parquet archive for local runs (not useful on Actions: runners are discarded)
+# pyarrow>=15

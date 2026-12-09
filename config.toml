@@ -1,0 +1,69 @@
+# KNMI AWS dashboard configuration.
+# Secrets and ids are NOT stored here: they come from environment variables
+# (GitHub Actions secrets in production; a local .env when testing).
+#   CAMPBELL_BASE_URL, CAMPBELL_ORG_ID,
+#   CAMPBELL_CLIENT_ID + CAMPBELL_CLIENT_SECRET   (service account, preferred)
+#   or CAMPBELL_USERNAME + CAMPBELL_PASSWORD      (personal login)
+
+[campbell]
+# The host you sign in to CampbellON on. The OpenAPI spec does not name it.
+base_url = "https://REPLACE-ME"
+
+[fetch]
+window_days = 7            # how much history the dashboard shows
+resolution = "raw"         # what to request from CampbellON
+plot_resolution = "10min"  # charts are averaged to this (pandas offset); tiles use raw latest
+# Set true ONLY after checking the logger program writes the canonical units
+# (degC, %, m/s, deg, hPa, W/m2, mm) for datastreams that have no unit in CampbellON.
+allow_missing_units = false
+# archive_dir = "archive"   # optional Parquet archive, local runs only
+
+[site]
+title = "Automatische weerstations De Bilt en Sonnenborgh"
+subtitle = "Voorlopige, niet-gevalideerde metingen"
+language = "nl"            # labels are Dutch
+timezone = "Europe/Amsterdam"
+refresh_minutes = 10       # browser auto-refresh
+stale_after_minutes = 60   # banner when the newest observation is older than this
+
+[wbgt]
+enabled = true             # needs air T, RH, wind, pressure and globe T or global radiation
+
+# ---------------------------------------------------------------------------------
+# Stations. Run `python -m aws_dashboard discover` and copy the station id and the
+# datastream field names here. A field may be written "Table.Field" when the same
+# field name exists in more than one logger table.
+# Leave a role empty ("") if the station does not measure it.
+
+[[stations]]
+key = "debilt"
+name = "De Bilt"
+campbell_station_id = ""     # or env CAMPBELL_STATION_DEBILT
+# latitude/longitude/elevation default to the CampbellON station location
+[stations.fields]
+air_temperature   = ""
+relative_humidity = ""
+dewpoint          = ""
+wind_speed        = ""
+wind_gust         = ""
+wind_direction    = ""
+pressure          = ""
+global_radiation  = ""
+globe_temperature = ""
+precipitation     = ""
+
+[[stations]]
+key = "sonnenborgh"
+name = "Sonnenborgh, Utrecht"
+campbell_station_id = ""     # or env CAMPBELL_STATION_SONNENBORGH
+[stations.fields]
+air_temperature   = ""
+relative_humidity = ""
+dewpoint          = ""
+wind_speed        = ""
+wind_gust         = ""
+wind_direction    = ""
+pressure          = ""
+global_radiation  = ""
+globe_temperature = ""
+precipitation     = ""
